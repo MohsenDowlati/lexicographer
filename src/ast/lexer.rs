@@ -10,6 +10,8 @@ pub enum TokenType {
     Modulo,
     LeftParenthesis,
     RightParenthesis,
+    Unexpected,
+    EOF
 }
 
 pub struct TextSpan {
@@ -43,23 +45,46 @@ impl Token {
 }
 
 pub struct Lexer<'a> {
-    source: Peekable<Chars<'a>>,
+    source: &'a str,
+    current_pos: usize,
 }
 
 impl<'a> Lexer<'a> {
     pub fn new(source: &'a str) -> Self {
-        Self { source: source.chars().peekable() }
+        Self { source, current_pos: 0 }
     }
 
     pub fn next_token(&mut self) -> Option<Token> {
-        unimplemented!()
+        if self.current_pos > self.source.len() {
+            return None;
+        }
+
+        if self.current_pos == self.source.len() {
+            self.current_pos += 1;
+            return Some(Token::new(
+                TokenType::EOF,
+                TextSpan::new(0,0,"\0".to_string())
+            ));
+        }
+
+        let start = self.current_pos;
+        let c = self.current_char();
+        let mut t_type = TokenType::Unexpected;
+        if Self::is_number_start(&c) {
+            let num:i64 = self.tokenize_number();
+            t_type = TokenType::Number(num);
+        }
+        let end = self.current_pos;
+        let literal = self.source[start..end].to_string();
+        let span = TextSpan::new(start, end, literal);
+        Some(Token::new(t_type, span))
     }
 
     fn is_number_start(c: &char) -> bool {
         c.is_digit(10)
     }
 
-    fn peek(&mut self) -> Option<&char> {
-        self.source.peek()
+    fn current_char(&self) -> char {
+        self.source.chars().nth(self.current_pos).unwrap()
     }
 }
