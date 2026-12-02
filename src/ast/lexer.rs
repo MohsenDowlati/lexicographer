@@ -1,3 +1,4 @@
+#[derive(Debug)]
 pub enum TokenType {
     Number(i64),
     Plus,
@@ -11,6 +12,7 @@ pub enum TokenType {
     EOF
 }
 
+#[derive(Debug)]
 pub struct TextSpan {
     pub start: usize,
     pub end: usize,
@@ -30,6 +32,7 @@ impl TextSpan {
         self.end - self.start
     }
 }
+#[derive(Debug)]
 pub struct Token {
     pub token_type: TokenType,
     pub text: TextSpan,
@@ -77,21 +80,25 @@ impl<'a> Lexer<'a> {
         Some(Token::new(t_type, span))
     }
 
-    fn is_number_start(c: &char) -> bool {
-        c.is_digit(10)
+    fn is_number_start(c: &Option<char>) -> bool {
+        match c {
+            Some(ch) => ch.is_digit(10),
+            None => false,
+        }
     }
 
-    fn current_char(&self) -> char {
-        self.source.chars().nth(self.current_pos).unwrap()
+
+    fn current_char(&self) -> Option<char> {
+        self.source[self.current_pos..].chars().next()
     }
 
     fn consume(&mut self) -> Option<char> {
-        let c = self.current_char();
+        let ch = self.current_char()?;
         self.current_pos += 1;
         if self.current_pos > self.source.len() {
             return None;
         }
-        Some(c)
+        Some(ch)
     }
 
     fn consume_number(&mut self) -> i64 {
