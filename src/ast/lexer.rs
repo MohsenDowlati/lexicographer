@@ -1,6 +1,3 @@
-use std::iter::Peekable;
-use std::str::Chars;
-
 pub enum TokenType {
     Number(i64),
     Plus,
@@ -71,7 +68,7 @@ impl<'a> Lexer<'a> {
         let c = self.current_char();
         let mut t_type = TokenType::Unexpected;
         if Self::is_number_start(&c) {
-            let num:i64 = self.tokenize_number();
+            let num:i64 = self.consume_number();
             t_type = TokenType::Number(num);
         }
         let end = self.current_pos;
@@ -86,5 +83,24 @@ impl<'a> Lexer<'a> {
 
     fn current_char(&self) -> char {
         self.source.chars().nth(self.current_pos).unwrap()
+    }
+
+    fn consume(&mut self) -> Option<char> {
+        let c = self.current_char();
+        self.current_pos += 1;
+        if self.current_pos > self.source.len() {
+            return None;
+        }
+        Some(c)
+    }
+
+    fn consume_number(&mut self) -> i64 {
+        let mut num:i64 = 0;
+        while let Some(c) = self.consume() {
+            if c.is_digit(10) {
+                num *= 10 + c.to_digit(10).unwrap() as i64;
+            } else { break; }
+        }
+        num
     }
 }
