@@ -8,6 +8,7 @@ pub enum TokenType {
     Modulo,
     LeftParenthesis,
     RightParenthesis,
+    Whitespace,
     Unexpected,
     EOF
 }
@@ -70,6 +71,9 @@ impl<'a> Lexer<'a> {
             if Self::is_number_start(&c) {
                 let num:i64 = self.consume_number();
                 t_type = TokenType::Number(num);
+            } else if Self::is_whitespace(&c) {
+                self.consume();
+                t_type = TokenType::Whitespace;
             } else {
                 t_type = self.consume_punctuation()
             }
@@ -96,6 +100,10 @@ impl<'a> Lexer<'a> {
 
     fn is_number_start(c: &char) -> bool {
         c.is_digit(10)
+    }
+
+    fn is_whitespace(c: &char) -> bool {
+        c.is_whitespace()
     }
 
 
