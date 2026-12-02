@@ -71,13 +71,27 @@ impl<'a> Lexer<'a> {
                 let num:i64 = self.consume_number();
                 t_type = TokenType::Number(num);
             } else {
-                self.consume();
+                t_type = self.consume_punctuation()
             }
             let end = self.current_pos;
             let literal = self.source[start..end].to_string();
             let span = TextSpan::new(start, end, literal);
             Token::new(t_type, span)
         })
+    }
+
+    fn consume_punctuation(&mut self) -> TokenType {
+        let c = self.consume().unwrap();
+        match c {
+            '+' => TokenType::Plus,
+            '-' => TokenType::Minus,
+            '*' => TokenType::Asterisk,
+            '/' => TokenType::Slash,
+            '%' => TokenType::Modulo,
+            '(' => TokenType::LeftParenthesis,
+            ')' => TokenType::RightParenthesis,
+            _ => TokenType::Unexpected,
+        }
     }
 
     fn is_number_start(c: &char) -> bool {
