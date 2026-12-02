@@ -13,11 +13,12 @@ pub enum TokenType {
 pub struct TextSpan {
     pub start: usize,
     pub end: usize,
+    pub literal: String,
 }
 
 impl TextSpan {
-    pub fn new(start: usize, end: usize) -> Self {
-        TextSpan{start, end}
+    pub fn new(start: usize, end: usize, literal: String) -> Self {
+        TextSpan{start, end, literal}
     }
 
     pub fn len(&self) -> usize {
@@ -26,4 +27,5 @@ impl TextSpan {
 }
 pub struct Token {
  pub token_type: TokenType,
+    pub text: TextSpan,
 }
