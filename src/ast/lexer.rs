@@ -55,10 +55,6 @@ impl<'a> Lexer<'a> {
     }
 
     pub fn next_token(&mut self) -> Option<Token> {
-        if self.current_pos > self.source.len() {
-            return None;
-        }
-
         if self.current_pos == self.source.len() {
             self.current_pos += 1;
             return Some(Token::new(
@@ -69,27 +65,28 @@ impl<'a> Lexer<'a> {
 
         let start = self.current_pos;
         let c = self.current_char();
-        let mut t_type = TokenType::Unexpected;
-        if Self::is_number_start(&c) {
-            let num:i64 = self.consume_number();
-            t_type = TokenType::Number(num);
-        }
-        let end = self.current_pos;
-        let literal = self.source[start..end].to_string();
-        let span = TextSpan::new(start, end, literal);
-        Some(Token::new(t_type, span))
+        return c.map(|c| {
+            let mut t_type = TokenType::Unexpected;
+            if Self::is_number_start(&c) {
+                let num:i64 = self.consume_number();
+                t_type = TokenType::Number(num);
+            } else {
+                self.consume();
+            }
+            let end = self.current_pos;
+            let literal = self.source[start..end].to_string();
+            let span = TextSpan::new(start, end, literal);
+            Token::new(t_type, span)
+        })
     }
 
-    fn is_number_start(c: &Option<char>) -> bool {
-        match c {
-            Some(ch) => ch.is_digit(10),
-            None => false,
-        }
+    fn is_number_start(c: &char) -> bool {
+        c.is_digit(10)
     }
 
 
     fn current_char(&self) -> Option<char> {
-        self.source[self.current_pos..].chars().next()
+        self.source.chars().nth(self.current_pos)
     }
 
     fn consume(&mut self) -> Option<char> {
@@ -103,8 +100,9 @@ impl<'a> Lexer<'a> {
 
     fn consume_number(&mut self) -> i64 {
         let mut num:i64 = 0;
-        while let Some(c) = self.consume() {
+        while let Some(c) = self.current_char() {
             if c.is_digit(10) {
+                self.consume().unwrap();
                 num *= 10 + c.to_digit(10).unwrap() as i64;
             } else { break; }
         }
