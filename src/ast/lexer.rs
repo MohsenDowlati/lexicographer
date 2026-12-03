@@ -10,7 +10,7 @@ pub enum TokenType {
     RightParenthesis,
     Whitespace,
     Unexpected,
-    EOF
+    EOF,
 }
 
 #[derive(Debug)]
@@ -29,7 +29,7 @@ impl TextSpan {
         }
     }
 
-    pub fn len(&self) -> usize {
+    pub fn length(&self) -> usize {
         self.end - self.start
     }
 }
@@ -52,7 +52,10 @@ pub struct Lexer<'a> {
 
 impl<'a> Lexer<'a> {
     pub fn new(source: &'a str) -> Self {
-        Self { source, current_pos: 0 }
+        Self {
+            source,
+            current_pos: 0,
+        }
     }
 
     pub fn next_token(&mut self) -> Option<Token> {
@@ -60,7 +63,7 @@ impl<'a> Lexer<'a> {
             self.current_pos += 1;
             return Some(Token::new(
                 TokenType::EOF,
-                TextSpan::new(0,0,"\0".to_string())
+                TextSpan::new(0, 0, "\0".to_string()),
             ));
         }
 
@@ -69,7 +72,7 @@ impl<'a> Lexer<'a> {
         return c.map(|c| {
             let mut t_type = TokenType::Unexpected;
             if Self::is_number_start(&c) {
-                let num:i64 = self.consume_number();
+                let num: i64 = self.consume_number();
                 t_type = TokenType::Number(num);
             } else if Self::is_whitespace(&c) {
                 self.consume();
@@ -81,7 +84,7 @@ impl<'a> Lexer<'a> {
             let literal = self.source[start..end].to_string();
             let span = TextSpan::new(start, end, literal);
             Token::new(t_type, span)
-        })
+        });
     }
 
     fn consume_punctuation(&mut self) -> TokenType {
@@ -106,7 +109,6 @@ impl<'a> Lexer<'a> {
         c.is_whitespace()
     }
 
-
     fn current_char(&self) -> Option<char> {
         self.source.chars().nth(self.current_pos)
     }
@@ -121,12 +123,14 @@ impl<'a> Lexer<'a> {
     }
 
     fn consume_number(&mut self) -> i64 {
-        let mut num:i64 = 0;
+        let mut num: i64 = 0;
         while let Some(c) = self.current_char() {
             if c.is_digit(10) {
                 self.consume().unwrap();
                 num *= 10 + c.to_digit(10).unwrap() as i64;
-            } else { break; }
+            } else {
+                break;
+            }
         }
         num
     }
