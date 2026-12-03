@@ -1,4 +1,4 @@
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum TokenType {
     Number(i64),
     Plus,
@@ -13,7 +13,7 @@ pub enum TokenType {
     EOF,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct TextSpan {
     pub start: usize,
     pub end: usize,
@@ -33,7 +33,7 @@ impl TextSpan {
         self.end - self.start
     }
 }
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct Token {
     pub token_type: TokenType,
     pub text: TextSpan,
@@ -127,7 +127,7 @@ impl<'a> Lexer<'a> {
         while let Some(c) = self.current_char() {
             if c.is_digit(10) {
                 self.consume().unwrap();
-                num *= 10 + c.to_digit(10).unwrap() as i64;
+                num = num* 10 + c.to_digit(10).unwrap() as i64;
             } else {
                 break;
             }

@@ -1,13 +1,25 @@
+use crate::ast::lexer::Lexer;
+use crate::ast::parser::Parser;
+use crate::ast::AST;
+
 mod ast;
 
 fn main() {
-    let source = "12 - 8 * (15 / 4) %9";
+    let source = "21";
 
-    let mut lexer = ast::lexer::Lexer::new(source);
+    let mut lexer = Lexer::new(source);
     let mut tokens = Vec::new();
-    while let Some (token) = lexer.next_token() {
+    while let Some(token) = lexer.next_token() {
         tokens.push(token);
     }
+    println!("{:?}", tokens);
 
-    println!("{:?}",tokens)
+    let mut ast = AST::new();
+    let mut parser = Parser::from_tokens(tokens);
+
+    while let Some(stat) = parser.next_statement() {
+        ast.add_statement(stat);
+    }
+
+    ast.print();
 }
