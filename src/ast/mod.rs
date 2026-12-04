@@ -2,6 +2,7 @@ use crate::ast::lexer::Token;
 
 pub(crate) mod lexer;
 pub mod parser;
+pub mod evaluator;
 
 pub struct AST {
     pub statements: Vec<ASTStatement>,
@@ -60,7 +61,9 @@ pub trait ASTDisplay {
     }
     fn display_number(&mut self, number: &ASTNumberExpression);
     fn display_binary_expression(&mut self, operation: &ASTBinaryExpression);
-    fn display_parenthesized_expression(&mut self, expression: &ASTParenthesizedExpression);
+    fn display_parenthesized_expression(&mut self, expression: &ASTParenthesizedExpression) {
+        self.display_expression(&expression.expression);
+    }
 }
 
 pub struct ASTPrinter {

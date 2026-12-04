@@ -1,11 +1,12 @@
 use crate::ast::lexer::Lexer;
 use crate::ast::parser::Parser;
 use crate::ast::AST;
+use crate::ast::evaluator::ASTEvaluator;
 
 mod ast;
 
 fn main() {
-    let source = "(21 + 45 ) / 2";
+    let source = "9-(3+2)*2";
 
     let mut lexer = Lexer::new(source);
     let mut tokens = Vec::new();
@@ -22,4 +23,8 @@ fn main() {
     }
 
     ast.print();
+
+    let mut eval = ASTEvaluator::new();
+    ast.display(&mut eval);
+    println!("Result: {:?}",eval.last_val);
 }
