@@ -40,7 +40,7 @@ impl Parser {
         while let Some(operator) = self.parse_binary_operator() {
             self.consume();
             let operator_precedence = operator.precedence();
-            if operator_precedence <= precedence {
+            if operator_precedence < precedence {
                 break;
             }
             let right = self.parse_binary_expression(operator_precedence)?;
