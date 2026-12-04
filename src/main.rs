@@ -5,7 +5,7 @@ use crate::ast::AST;
 mod ast;
 
 fn main() {
-    let source = "21 + 45 / 2";
+    let source = "(21 + 45 ) / 2";
 
     let mut lexer = Lexer::new(source);
     let mut tokens = Vec::new();

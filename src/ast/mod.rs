@@ -50,6 +50,9 @@ pub trait ASTDisplay {
             ASTExpressionKind::BinaryOperation(operation) => {
                 self.display_binary_expression(operation)
             }
+            ASTExpressionKind::Parenthesized(expression) => {
+                self.display_parenthesized_expression(expression)
+            }
         }
     }
     fn display_expression(&mut self, expression: &ASTExpression) {
@@ -57,6 +60,7 @@ pub trait ASTDisplay {
     }
     fn display_number(&mut self, number: &ASTNumberExpression);
     fn display_binary_expression(&mut self, operation: &ASTBinaryExpression);
+    fn display_parenthesized_expression(&mut self, expression: &ASTParenthesizedExpression);
 }
 
 pub struct ASTPrinter {
@@ -90,6 +94,13 @@ impl ASTDisplay for ASTPrinter {
         self.display_expression(&operation.right);
         self.indent -= SPACING;
     }
+
+    fn display_parenthesized_expression(&mut self, expression: &ASTParenthesizedExpression) {
+        self.print_with_indent("Parenthesized Expression: ");
+        self.indent += SPACING;
+        self.display_expression(&expression.expression);
+        self.indent -= SPACING;
+    }
 }
 
 impl ASTPrinter {
@@ -118,6 +129,7 @@ impl ASTStatement {
 pub enum ASTExpressionKind {
     NumberLiteral(ASTNumberExpression),
     BinaryOperation(ASTBinaryExpression),
+    Parenthesized(ASTParenthesizedExpression)
 }
 
 pub struct ASTNumberExpression {
@@ -156,6 +168,10 @@ impl ASTBinaryOperator {
     }
 }
 
+pub struct ASTParenthesizedExpression {
+    expression: Box<ASTExpression>,
+}
+
 pub struct ASTBinaryExpression {
     left: Box<ASTExpression>,
     operator: ASTBinaryOperator,
@@ -185,5 +201,9 @@ impl ASTExpression {
 
     pub fn binary(left: ASTExpression, operator: ASTBinaryOperator, right: ASTExpression) -> Self {
         ASTExpression::new(ASTExpressionKind::BinaryOperation(ASTBinaryExpression::new(left, operator, right)))
+    }
+
+    pub fn parenthesized(expression: ASTExpression) -> Self {
+        ASTExpression::new(ASTExpressionKind::Parenthesized(ASTParenthesizedExpression{expression: Box::new(expression)}))
     }
 }

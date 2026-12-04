@@ -38,6 +38,7 @@ impl Parser {
     fn parse_binary_expression(&mut self, precedence: u8) -> Option<ASTExpression> {
         let mut left = self.parse_primary_expression()?;
         while let Some(operator) = self.parse_binary_operator() {
+            self.consume();
             let operator_precedence = operator.precedence();
             if operator_precedence <= precedence {
                 break;
@@ -53,12 +54,20 @@ impl Parser {
         let token = self.consume()?;
         return match token.token_type {
             TokenType::Number(number) => Some(ASTExpression::number(number)),
+            TokenType::LeftParenthesis => {
+                let expression = self.parse_expression()?;
+                let token = self.consume()?;
+                if token.token_type != TokenType::RightParenthesis {
+                    panic!("Expected ')' after expression");
+                }
+                Some(ASTExpression::parenthesized(expression))
+            }
             _ => None,
         };
     }
 
     fn parse_binary_operator(&mut self) -> Option<ASTBinaryOperator> {
-        let token = self.consume()?;
+        let token = self.current()?;
         let kind = match token.token_type {
             TokenType::Plus => Some(ASTBinaryOperatorKind::Plus),
             TokenType::Minus => Some(ASTBinaryOperatorKind::Minus),
