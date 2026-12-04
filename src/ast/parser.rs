@@ -7,29 +7,13 @@ pub struct Parser {
 }
 
 impl Parser {
-    pub fn new() -> Self {
+    pub fn new(tokens: Vec<Token>) -> Self {
         Self {
-            tokens: Vec::new(),
-            current_token: 0,
-        }
-    }
-
-    pub fn from_tokens(tokens: Vec<Token>) -> Self {
-        Self {
-            tokens,
-            current_token: 0,
-        }
-    }
-
-    pub fn from_source(source: &str) -> Self {
-        let mut lexer = super::lexer::Lexer::new(source);
-        let mut tokens = Vec::new();
-        while let Some(token) = lexer.next_token() {
-            tokens.push(token);
-        }
-
-        Self {
-            tokens,
+            tokens: tokens
+                .iter()
+                .filter(|t| t.token_type != TokenType::Whitespace)
+                .map(|t| t.clone())
+                .collect(),
             current_token: 0,
         }
     }
@@ -48,12 +32,12 @@ impl Parser {
     }
 
     fn parse_expression(&mut self) -> Option<ASTExpression> {
-        return self.parse_binary_expression(0)
+        return self.parse_binary_expression(0);
     }
 
     fn parse_binary_expression(&mut self, precedence: u8) -> Option<ASTExpression> {
         let mut left = self.parse_primary_expression()?;
-        while let Some(operator) = self.parse_binary_operator(){
+        while let Some(operator) = self.parse_binary_operator() {
             let operator_precedence = operator.precedence();
             if operator_precedence <= precedence {
                 break;
@@ -62,17 +46,15 @@ impl Parser {
             left = ASTExpression::binary(left, operator, right);
         }
 
-        return Some(left)
+        return Some(left);
     }
 
     fn parse_primary_expression(&mut self) -> Option<ASTExpression> {
         let token = self.consume()?;
         return match token.token_type {
-            TokenType::Number(number) => {
-                Some(ASTExpression::number(number))
-            }
+            TokenType::Number(number) => Some(ASTExpression::number(number)),
             _ => None,
-        }
+        };
     }
 
     fn parse_binary_operator(&mut self) -> Option<ASTBinaryOperator> {
@@ -86,8 +68,7 @@ impl Parser {
             _ => None,
         };
 
-        return kind.map(|kind| ASTBinaryOperator::new(kind,token.clone()));
-
+        return kind.map(|kind| ASTBinaryOperator::new(kind, token.clone()));
     }
 
     fn peek(&self, offset: isize) -> Option<&Token> {
