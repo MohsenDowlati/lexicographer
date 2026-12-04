@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use crate::ast::lexer::Token;
 
 pub(crate) mod lexer;
 pub mod parser;
@@ -47,12 +47,16 @@ pub trait ASTDisplay {
             ASTExpressionKind::NumberLiteral(number) => {
                 self.display_number(number);
             }
+            ASTExpressionKind::BinaryOperation(operation) => {
+                self.display_binary_expression(operation)
+            }
         }
     }
     fn display_expression(&mut self, expression: &ASTExpression) {
         self.anti_recursion_display_expression(expression);
     }
-    fn display_number(&mut self, number: &ASTNumberStatement);
+    fn display_number(&mut self, number: &ASTNumberExpression);
+    fn display_binary_expression(&mut self, operation: &ASTBinaryExpression);
 }
 
 pub struct ASTPrinter {
@@ -74,8 +78,17 @@ impl ASTDisplay for ASTPrinter {
         self.indent -= SPACING;
     }
 
-    fn display_number(&mut self, number: &ASTNumberStatement) {
+    fn display_number(&mut self, number: &ASTNumberExpression) {
         self.print_with_indent(&format!("Number: {}", number.number));
+    }
+
+    fn display_binary_expression(&mut self, operation: &ASTBinaryExpression) {
+        self.print_with_indent("Binary Expression: ");
+        self.indent += SPACING;
+        self.print_with_indent(&format!("Operator: {:?}",operation.operator.kind));
+        self.display_expression(&operation.left);
+        self.display_expression(&operation.right);
+        self.indent -= SPACING;
     }
 }
 
@@ -103,11 +116,56 @@ impl ASTStatement {
 }
 
 pub enum ASTExpressionKind {
-    NumberLiteral(ASTNumberStatement),
+    NumberLiteral(ASTNumberExpression),
+    BinaryOperation(ASTBinaryExpression),
 }
 
-pub struct ASTNumberStatement {
+pub struct ASTNumberExpression {
     number: i64,
+}
+
+#[derive(Debug)]
+pub enum ASTBinaryOperatorKind {
+    Plus,
+    Minus,
+    Multiply,
+    Divide,
+    Modulo,
+    // maybe I should add an Unexpected kind
+}
+
+pub struct ASTBinaryOperator {
+    kind: ASTBinaryOperatorKind,
+    token: Token,
+}
+
+impl ASTBinaryOperator {
+    pub fn new(kind: ASTBinaryOperatorKind, token: Token) -> Self {
+        Self { kind, token }
+    }
+
+    pub fn precedence(&self) -> u8 {
+        match self.kind {
+            ASTBinaryOperatorKind::Plus => 1,
+            ASTBinaryOperatorKind::Minus => 1,
+            ASTBinaryOperatorKind::Multiply => 2,
+            ASTBinaryOperatorKind::Divide => 2,
+            ASTBinaryOperatorKind::Modulo => 2,
+            _ => 0
+        }
+    }
+}
+
+pub struct ASTBinaryExpression {
+    left: Box<ASTExpression>,
+    operator: ASTBinaryOperator,
+    right: Box<ASTExpression>
+}
+
+impl ASTBinaryExpression {
+    pub fn new(left: ASTExpression, operator: ASTBinaryOperator, right: ASTExpression) -> Self {
+        Self{left: Box::new(left), operator, right: Box::new(right)}
+    }
 }
 
 pub struct ASTExpression {
@@ -120,8 +178,12 @@ impl ASTExpression {
     }
 
     pub fn number(num: i64) -> Self {
-        ASTExpression::new(ASTExpressionKind::NumberLiteral(ASTNumberStatement {
+        ASTExpression::new(ASTExpressionKind::NumberLiteral(ASTNumberExpression {
             number: num,
         }))
+    }
+
+    pub fn binary(left: ASTExpression, operator: ASTBinaryOperator, right: ASTExpression) -> Self {
+        ASTExpression::new(ASTExpressionKind::BinaryOperation(ASTBinaryExpression::new(left, operator, right)))
     }
 }

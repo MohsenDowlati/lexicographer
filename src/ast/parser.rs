@@ -1,5 +1,5 @@
 use super::lexer::{Token, TokenType};
-use crate::ast::{ASTExpression, ASTStatement};
+use crate::ast::{ASTBinaryOperator, ASTBinaryOperatorKind, ASTExpression, ASTStatement};
 
 pub struct Parser {
     tokens: Vec<Token>,
@@ -48,13 +48,46 @@ impl Parser {
     }
 
     fn parse_expression(&mut self) -> Option<ASTExpression> {
-        let token = self.consume()?;
-        match token.token_type {
-            TokenType::Number(number) => {
-                return Some(ASTExpression::number(number));
+        return self.parse_binary_expression(0)
+    }
+
+    fn parse_binary_expression(&mut self, precedence: u8) -> Option<ASTExpression> {
+        let mut left = self.parse_primary_expression()?;
+        while let Some(operator) = self.parse_binary_operator(){
+            let operator_precedence = operator.precedence();
+            if operator_precedence <= precedence {
+                break;
             }
-            _ => return None,
+            let right = self.parse_binary_expression(operator_precedence)?;
+            left = ASTExpression::binary(left, operator, right);
         }
+
+        return Some(left)
+    }
+
+    fn parse_primary_expression(&mut self) -> Option<ASTExpression> {
+        let token = self.consume()?;
+        return match token.token_type {
+            TokenType::Number(number) => {
+                Some(ASTExpression::number(number))
+            }
+            _ => None,
+        }
+    }
+
+    fn parse_binary_operator(&mut self) -> Option<ASTBinaryOperator> {
+        let token = self.consume()?;
+        let kind = match token.token_type {
+            TokenType::Plus => Some(ASTBinaryOperatorKind::Plus),
+            TokenType::Minus => Some(ASTBinaryOperatorKind::Minus),
+            TokenType::Asterisk => Some(ASTBinaryOperatorKind::Multiply),
+            TokenType::Slash => Some(ASTBinaryOperatorKind::Divide),
+            TokenType::Modulo => Some(ASTBinaryOperatorKind::Modulo),
+            _ => None,
+        };
+
+        return kind.map(|kind| ASTBinaryOperator::new(kind,token.clone()));
+
     }
 
     fn peek(&self, offset: isize) -> Option<&Token> {
