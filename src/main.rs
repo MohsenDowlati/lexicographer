@@ -1,9 +1,14 @@
+use std::cell::RefCell;
+use std::rc::Rc;
 use crate::ast::lexer::Lexer;
 use crate::ast::parser::Parser;
 use crate::ast::AST;
 use crate::ast::evaluator::ASTEvaluator;
+use crate::diagnostics::{DiagnosticCollector, DiagnosticCollectorCell};
 
 mod ast;
+mod diagnostics;
+mod text;
 
 fn main() {
     let source = "9-(3+2)*2";
@@ -14,7 +19,7 @@ fn main() {
         tokens.push(token);
     }
     println!("{:?}", tokens);
-
+    let diagnostic_collector: DiagnosticCollectorCell = Rc::new(RefCell::new(DiagnosticCollector::new()));
     let mut ast = AST::new();
     let mut parser = Parser::new(tokens);
 

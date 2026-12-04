@@ -1,13 +1,15 @@
 use super::lexer::{Token, TokenType};
 use crate::ast::{ASTBinaryOperator, ASTBinaryOperatorKind, ASTExpression, ASTStatement};
+use crate::diagnostics::{DiagnosticCollector, DiagnosticCollectorCell};
 
 pub struct Parser {
     tokens: Vec<Token>,
     current_token: usize,
+    diagnostic_collector: DiagnosticCollectorCell,
 }
 
 impl Parser {
-    pub fn new(tokens: Vec<Token>) -> Self {
+    pub fn new(tokens: Vec<Token>, diagnostic_collector: DiagnosticCollectorCell) -> Self {
         Self {
             tokens: tokens
                 .iter()
@@ -15,59 +17,64 @@ impl Parser {
                 .map(|t| t.clone())
                 .collect(),
             current_token: 0,
+            diagnostic_collector
+
         }
     }
 
     pub fn next_statement(&mut self) -> Option<ASTStatement> {
-        return self.parse_statement();
+        if self.is_finished() { return None; }
+        Some (self.parse_statement())
     }
 
-    fn parse_statement(&mut self) -> Option<ASTStatement> {
-        let token = self.current()?;
-        if token.token_type == TokenType::EOF {
-            return None;
-        }
-        let expr = self.parse_expression()?;
-        return Some(ASTStatement::expression(expr));
+    fn is_finished(&self) -> bool {
+        self.current().token_type == TokenType::EOF
+    }
+    fn parse_statement(&mut self) -> ASTStatement {
+        let expr = self.parse_expression();
+        return ASTStatement::expression(expr);
     }
 
-    fn parse_expression(&mut self) -> Option<ASTExpression> {
+    fn parse_expression(&mut self) -> ASTExpression {
         return self.parse_binary_expression(0);
     }
 
-    fn parse_binary_expression(&mut self, precedence: u8) -> Option<ASTExpression> {
-        let mut left = self.parse_primary_expression()?;
+    fn parse_binary_expression(&mut self, precedence: u8) -> ASTExpression {
+        let mut left = self.parse_primary_expression();
         while let Some(operator) = self.parse_binary_operator() {
             self.consume();
             let operator_precedence = operator.precedence();
             if operator_precedence < precedence {
                 break;
             }
-            let right = self.parse_binary_expression(operator_precedence)?;
+            let right = self.parse_binary_expression(operator_precedence);
             left = ASTExpression::binary(left, operator, right);
         }
 
-        return Some(left);
+        return left;
     }
 
-    fn parse_primary_expression(&mut self) -> Option<ASTExpression> {
-        let token = self.consume()?;
+    fn parse_primary_expression(&mut self) -> ASTExpression {
+        let token = self.consume();
         return match token.token_type {
-            TokenType::Number(number) => Some(ASTExpression::number(number)),
+            TokenType::Number(number) => ASTExpression::number(number),
             TokenType::LeftParenthesis => {
-                let expression = self.parse_expression()?;
-                let token = self.consume()?;
+                let expression = self.parse_expression();
+                let token = self.consume();
                 if token.token_type != TokenType::RightParenthesis {
                     panic!("Expected ')' after expression");
                 }
-                Some(ASTExpression::parenthesized(expression))
+                ASTExpression::parenthesized(expression)
             }
-            _ => None,
+            _ => {
+                self.diagnostic_collector.borrow_mut().error_expected_expr(token);
+                ASTExpression::error(token.text)
+            }
         };
     }
 
     fn parse_binary_operator(&mut self) -> Option<ASTBinaryOperator> {
-        let token = self.current()?;
+        let token = self.current();
         let kind = match token.token_type {
             TokenType::Plus => Some(ASTBinaryOperatorKind::Plus),
             TokenType::Minus => Some(ASTBinaryOperatorKind::Minus),
@@ -80,18 +87,31 @@ impl Parser {
         return kind.map(|kind| ASTBinaryOperator::new(kind, token.clone()));
     }
 
-    fn peek(&self, offset: isize) -> Option<&Token> {
-        self.tokens
-            .get((self.current_token as isize + offset) as usize)
+    fn peek(&self, offset: isize) -> &Token {
+        let mut index:usize = (self.current_token as isize + offset) as usize;
+        if index>= self.tokens.len() {
+            index = self.tokens.len()-1;
+        }
+        self.tokens.get(index).unwrap()
     }
 
-    fn current(&self) -> Option<&Token> {
+    fn current(&self) -> &Token {
         self.peek(0)
     }
 
-    fn consume(&mut self) -> Option<&Token> {
+    fn consume(&mut self) -> &Token {
         self.current_token += 1;
-        let token = self.peek(-1);
+        self.peek(-1)
+    }
+
+    fn check_consumption(&mut self, kind:TokenType) -> &Token {
+        let token = self.consume();
+        if token.token_type != kind {
+            self.diagnostic_collector.borrow_mut().error_unexpected_token(
+                &kind,
+                token
+            )
+        }
         token
     }
 }

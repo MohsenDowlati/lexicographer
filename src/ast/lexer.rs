@@ -1,3 +1,5 @@
+use std::fmt::{Display, Formatter};
+
 #[derive(Debug, PartialEq, Clone)]
 pub enum TokenType {
     Number(i64),
@@ -11,6 +13,24 @@ pub enum TokenType {
     Whitespace,
     Unexpected,
     EOF,
+}
+
+impl Display for TokenType {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TokenType::Number(_) => write!(f, "number"),
+            TokenType::Plus => write!(f, "+"),
+            TokenType::Minus => write!(f, "-"),
+            TokenType::Asterisk => write!(f, "*"),
+            TokenType::Slash => write!(f, "/"),
+            TokenType::Modulo => write!(f, "%"),
+            TokenType::LeftParenthesis => write!(f, "("),
+            TokenType::RightParenthesis => write!(f, ")"),
+            TokenType::Whitespace => write!(f, "whitespace"),
+            TokenType::Unexpected => write!(f, "unexpected"),
+            TokenType::EOF => write!(f, "EOF"),
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Clone)]

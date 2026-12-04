@@ -1,4 +1,4 @@
-use crate::ast::lexer::Token;
+use crate::ast::lexer::{TextSpan, Token};
 
 pub(crate) mod lexer;
 pub mod parser;
@@ -54,6 +54,9 @@ pub trait ASTDisplay {
             ASTExpressionKind::Parenthesized(expression) => {
                 self.display_parenthesized_expression(expression)
             }
+            ASTExpressionKind::Error(error) => {
+                self.display_error_expression(error)
+            }
         }
     }
     fn display_expression(&mut self, expression: &ASTExpression) {
@@ -64,6 +67,8 @@ pub trait ASTDisplay {
     fn display_parenthesized_expression(&mut self, expression: &ASTParenthesizedExpression) {
         self.display_expression(&expression.expression);
     }
+
+    fn display_error_expression(&mut self, span: &TextSpan);
 }
 
 pub struct ASTPrinter {
@@ -104,6 +109,10 @@ impl ASTDisplay for ASTPrinter {
         self.display_expression(&expression.expression);
         self.indent -= SPACING;
     }
+
+    fn display_error_expression(&mut self, span: &TextSpan) {
+        self.print_with_indent(&format!("Error: {:?}",span));
+    }
 }
 
 impl ASTPrinter {
@@ -132,7 +141,8 @@ impl ASTStatement {
 pub enum ASTExpressionKind {
     NumberLiteral(ASTNumberExpression),
     BinaryOperation(ASTBinaryExpression),
-    Parenthesized(ASTParenthesizedExpression)
+    Parenthesized(ASTParenthesizedExpression),
+    Error(TextSpan)
 }
 
 pub struct ASTNumberExpression {
@@ -166,7 +176,6 @@ impl ASTBinaryOperator {
             ASTBinaryOperatorKind::Multiply => 2,
             ASTBinaryOperatorKind::Divide => 2,
             ASTBinaryOperatorKind::Modulo => 2,
-            _ => 0
         }
     }
 }
