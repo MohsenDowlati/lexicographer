@@ -12,7 +12,7 @@ mod diagnostics;
 mod text;
 
 fn main() {
-    let source = "9-(3+2)& 2";
+    let source = "9-(3+2) * 2";
     let text = text::SourceText::new(source.to_string());
 
     let mut lexer = Lexer::new(source);

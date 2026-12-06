@@ -1,3 +1,4 @@
+use crossterm::style::{Color, Stylize};
 use crate::ast::lexer::{TextSpan, Token};
 
 pub(crate) mod lexer;
@@ -26,8 +27,9 @@ impl AST {
     }
 
     pub fn print(&mut self) -> () {
-        let mut printer = ASTPrinter { indent: 0 };
+        let mut printer = ASTPrinter::new();
         self.display(&mut printer);
+        println!("{}",printer.result)
     }
 }
 
@@ -73,52 +75,69 @@ pub trait ASTDisplay {
 
 pub struct ASTPrinter {
     indent: usize,
-}
-const SPACING: usize = 2;
-impl ASTDisplay for ASTPrinter {
-    fn display_statement(&mut self, statement: &ASTStatement) {
-        self.print_with_indent("Statement: ");
-        self.indent += SPACING;
-        ASTDisplay::anti_recursion_display_statement(self, statement);
-        self.indent -= SPACING;
-    }
-
-    fn display_expression(&mut self, expression: &ASTExpression) {
-        self.print_with_indent("Expression: ");
-        self.indent += SPACING;
-        ASTDisplay::anti_recursion_display_expression(self, expression);
-        self.indent -= SPACING;
-    }
-
-    fn display_number(&mut self, number: &ASTNumberExpression) {
-        self.print_with_indent(&format!("Number: {}", number.number));
-    }
-
-    fn display_binary_expression(&mut self, operation: &ASTBinaryExpression) {
-        self.print_with_indent("Binary Expression: ");
-        self.indent += SPACING;
-        self.print_with_indent(&format!("Operator: {:?}",operation.operator.kind));
-        self.display_expression(&operation.left);
-        self.display_expression(&operation.right);
-        self.indent -= SPACING;
-    }
-
-    fn display_parenthesized_expression(&mut self, expression: &ASTParenthesizedExpression) {
-        self.print_with_indent("Parenthesized Expression: ");
-        self.indent += SPACING;
-        self.display_expression(&expression.expression);
-        self.indent -= SPACING;
-    }
-
-    fn display_error_expression(&mut self, span: &TextSpan) {
-        self.print_with_indent(&format!("Error: {:?}",span));
-    }
+    result: String,
 }
 
 impl ASTPrinter {
-    fn print_with_indent(&mut self, text: &str) {
-        println!("{}{}", " ".repeat(self.indent), text)
+    const NUMBER_COLOR: Color = Color::Blue;
+    const TEXT_COLOR: Color = Color::White;
+
+    pub fn new() -> Self {
+        Self{indent: 0, result: String::new()}
     }
+    fn add_whitespaces(&mut self) {
+        self.result.push(' ');
+    }
+
+    fn add_newline(&mut self) {
+        self.result.push('\n');
+    }
+}
+
+impl ASTDisplay for ASTPrinter {
+    fn display_number(&mut self, number: &ASTNumberExpression) {
+        self.result.push_str(
+            &number.number
+                .to_string()
+                .with(Self::NUMBER_COLOR)
+                .to_string(),
+        );
+    }
+
+    fn display_binary_expression(&mut self, operation: &ASTBinaryExpression) {
+        self.display_expression(&operation.left);
+        self.add_whitespaces();
+
+        self.result.push_str(
+            &operation.operator.token.text.literal
+                .as_str()
+                .with(Self::TEXT_COLOR)
+                .to_string(),
+        );
+
+
+        self.add_whitespaces();
+        self.display_expression(&operation.right);
+    }
+
+    fn display_parenthesized_expression(
+        &mut self,
+        expression: &ASTParenthesizedExpression,
+    ) {
+        self.result.push_str(&"(".with(Self::TEXT_COLOR).to_string());
+        self.display_expression(&expression.expression);
+        self.result.push_str(&")".with(Self::TEXT_COLOR).to_string());
+    }
+
+    fn display_error_expression(&mut self, span: &TextSpan) {
+        self.result.push_str(
+            &span.literal
+                .as_str()
+                .with(Self::TEXT_COLOR)
+                .to_string(),
+        );
+    }
+
 }
 
 pub enum ASTStatementKind {
