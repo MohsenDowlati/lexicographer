@@ -1,4 +1,4 @@
-mod printer;
+pub mod printer;
 
 use std::cell::RefCell;
 use std::rc::Rc;

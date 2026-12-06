@@ -218,4 +218,8 @@ impl ASTExpression {
     pub fn parenthesized(expression: ASTExpression) -> Self {
         ASTExpression::new(ASTExpressionKind::Parenthesized(ASTParenthesizedExpression{expression: Box::new(expression)}))
     }
+
+    pub fn error(err: TextSpan) -> Self {
+        ASTExpression::new(ASTExpressionKind::Error(err))
+    }
 }

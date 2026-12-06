@@ -1,4 +1,5 @@
 use crate::ast::{ASTBinaryExpression, ASTBinaryOperator, ASTBinaryOperatorKind, ASTDisplay, ASTNumberExpression, ASTParenthesizedExpression};
+use crate::ast::lexer::TextSpan;
 
 pub struct ASTEvaluator {
     pub(crate) last_val: Option<i64>,
@@ -27,5 +28,9 @@ impl ASTDisplay for ASTEvaluator {
             ASTBinaryOperatorKind::Divide => left / right,
             ASTBinaryOperatorKind::Modulo => left % right,
         });
+    }
+
+    fn display_error_expression(&mut self, span: &TextSpan) {
+        todo!()
     }
 }

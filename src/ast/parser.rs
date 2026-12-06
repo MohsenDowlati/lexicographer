@@ -1,10 +1,30 @@
+use std::cell::Cell;
 use super::lexer::{Token, TokenType};
 use crate::ast::{ASTBinaryOperator, ASTBinaryOperatorKind, ASTExpression, ASTStatement};
 use crate::diagnostics::{DiagnosticCollector, DiagnosticCollectorCell};
 
+pub struct Counter {
+    val: Cell<usize>,
+}
+
+impl Counter {
+    pub fn new() -> Self {
+        Self {val: Cell::new(0)}
+    }
+
+    pub fn increase(&self) {
+        let current = self.get();
+        self.val.set(current + 1);
+    }
+
+    pub fn get(&self) -> usize {
+        self.val.get()
+    }
+}
+
 pub struct Parser {
     tokens: Vec<Token>,
-    current_token: usize,
+    current_token: Counter,
     diagnostic_collector: DiagnosticCollectorCell,
 }
 
@@ -16,7 +36,7 @@ impl Parser {
                 .filter(|t| t.token_type != TokenType::Whitespace)
                 .map(|t| t.clone())
                 .collect(),
-            current_token: 0,
+            current_token: Counter::new(),
             diagnostic_collector
 
         }
@@ -60,15 +80,12 @@ impl Parser {
             TokenType::Number(number) => ASTExpression::number(number),
             TokenType::LeftParenthesis => {
                 let expression = self.parse_expression();
-                let token = self.consume();
-                if token.token_type != TokenType::RightParenthesis {
-                    panic!("Expected ')' after expression");
-                }
+                self.check_consumption(TokenType::RightParenthesis);
                 ASTExpression::parenthesized(expression)
             }
             _ => {
                 self.diagnostic_collector.borrow_mut().error_expected_expr(token);
-                ASTExpression::error(token.text)
+                ASTExpression::error(token.text.clone())
             }
         };
     }
@@ -88,7 +105,7 @@ impl Parser {
     }
 
     fn peek(&self, offset: isize) -> &Token {
-        let mut index:usize = (self.current_token as isize + offset) as usize;
+        let mut index:usize = (self.current_token.get() as isize + offset) as usize;
         if index>= self.tokens.len() {
             index = self.tokens.len()-1;
         }
@@ -99,12 +116,12 @@ impl Parser {
         self.peek(0)
     }
 
-    fn consume(&mut self) -> &Token {
-        self.current_token += 1;
+    fn consume(&self) -> &Token {
+        self.current_token.increase();
         self.peek(-1)
     }
 
-    fn check_consumption(&mut self, kind:TokenType) -> &Token {
+    fn check_consumption(&self, kind:TokenType) -> &Token {
         let token = self.consume();
         if token.token_type != kind {
             self.diagnostic_collector.borrow_mut().error_unexpected_token(
